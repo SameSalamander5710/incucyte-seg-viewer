@@ -1,0 +1,23 @@
+# Raw imaging data and results never go into git
+Archived_Data/*
+!Archived_Data/.gitkeep
+!Archived_Data/README.md
+Exports/*
+!Exports/.gitkeep
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
