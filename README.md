@@ -7,7 +7,7 @@ followed by separate tools that build on the exported results. Each tool is one 
 |---|---|---|
 | `notebooks/00_home.ipynb` | Start page: what is in `Archived_Data/` and `Exports/` | available |
 | `notebooks/01_segmentation.ipynb` | Interactive thresholding / segmentation, parallel export of objects + masks | available |
-| `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | planned |
+| `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | available |
 | `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | planned |
 | `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/`) | placeholder |
 | `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | planned |
@@ -31,6 +31,18 @@ Interactive thresholding / segmentation with a live preview (channel / well / po
 splitting / min/max size / zoom/pan) and **Apply to selection & export** for any set of channels/wells/positions/time points
 on N CPU cores. Output is tidy CSV (one row per object, plus plate-map annotations), a per-image summary and the exact
 settings used. Tick *also save label masks* if you plan to use the colocalization or video tools.
+
+## 02 - Plot results
+
+Plots a metric against time from any result folder with a `summary_per_image.csv`:
+
+* **one per well** - error bars (SD / SEM / min-max) are over the images (positions) of the well;
+* **one per well+position** - every field of view separately;
+* **one per group of wells** - groups typed as `Control: B2, B3, C2-C4` or built from plate-map columns (compound, cell type, ...).
+  Each well is first averaged over its positions and the error bars are over the **wells** of the group (or over all images).
+* metrics: object count, area fraction (~ confluence), mean area/intensity ..., or a **gated count** (`mean_intensity > 500 and area_px < 300`);
+  optional fold change vs the first time point; legend, colours, size, error style are adjustable.
+* **Save** writes `Analysis/plots/<name>/` with the figure (png/svg/pdf), `plot_data.csv` (exactly what was drawn) and `params.json`.
 
 ## Expected data layout
 

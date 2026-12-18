@@ -24,6 +24,7 @@ from incucyte.core.archive import (channel_display, discover, extract_zips, find
                       read_image_cached, well_sort_key)
 from incucyte.segmentation.batch import ExportSelection, run_export, select_images
 from incucyte.segmentation.preview import draw_preview
+from incucyte.ui.common import set_opts
 from incucyte.segmentation.pipeline import (POLARITIES, SPLIT_MODES, THR_MODES, SegParams, default_params, preprocess, segment)
 
 _ST = {"description_width": "92px"}
@@ -33,14 +34,6 @@ _L = W.Layout(width="360px")
 def _slider(cls, desc, value, lo, hi, step, **kw):
     return cls(value=value, min=lo, max=hi, step=step, description=desc, continuous_update=False,
                style=_ST, layout=_L, **kw)
-
-
-def _set_opts(dd, options, prefer=None):
-    """Set dropdown options and select ``prefer`` if available, else the first option
-    (ipywidgets leaves the value as None when options are filled in after creation)."""
-    values = [o[1] if isinstance(o, tuple) else o for o in options]
-    dd.options = options
-    dd.value = prefer if prefer in values else (values[0] if values else None)
 
 
 class SegmentationViewer:
@@ -220,7 +213,7 @@ class SegmentationViewer:
         was, self._loading = self._loading, True
         try:
             chs = sorted(sub.channel.unique())
-            _set_opts(self.channel, [(channel_display(c), c) for c in chs], self.channel.value)
+            set_opts(self.channel, [(channel_display(c), c) for c in chs], self.channel.value)
             self.frame.max = int(sub.tp_idx.max())
             self.ex_channels.options = [(channel_display(c), c) for c in chs]
             self.ex_channels.value = (chs[0],)
@@ -243,9 +236,9 @@ class SegmentationViewer:
             sub = self._sub()
             sub = sub[sub.channel == ch]
             wells = sorted(sub.well.unique(), key=well_sort_key)
-            _set_opts(self.well, wells, self.well.value)
+            set_opts(self.well, wells, self.well.value)
             poss = sorted(int(x) for x in sub[sub.well == self.well.value].position.unique())
-            _set_opts(self.pos, poss, self.pos.value)
+            set_opts(self.pos, poss, self.pos.value)
             allpos = sorted(int(x) for x in sub.position.unique())
             self.ex_pos.options = [(str(x), x) for x in allpos]
             self.ex_pos.value = tuple(allpos)
@@ -263,7 +256,7 @@ class SegmentationViewer:
             sub = sub[(sub.channel == self.channel.value) & (sub.well == self.well.value)]
             poss = sorted(int(x) for x in sub.position.unique())
             if list(self.pos.options) != poss:
-                _set_opts(self.pos, poss, self.pos.value)
+                set_opts(self.pos, poss, self.pos.value)
         finally:
             self._loading = was
         self._after_image_change()

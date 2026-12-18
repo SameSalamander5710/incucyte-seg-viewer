@@ -90,6 +90,7 @@ def _process_chunk(task_id: int, rows: list[dict], params: dict, annot_cols: lis
             areas = objs["area_px"].to_numpy() if len(objs) else np.array([])
             summaries.append({
                 **meta,
+                **{c: annot.get(r["well"], {}).get(c, np.nan) for c in annot_cols},
                 "n_objects": int(res.n_objects),
                 "total_area_px": int(areas.sum()) if areas.size else 0,
                 "area_fraction": float(areas.sum()) / raw.size if areas.size else 0.0,

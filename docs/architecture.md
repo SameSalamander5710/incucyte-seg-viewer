@@ -30,8 +30,8 @@ L0  incucyte/core/          archive.py  metadata.py  paths.py  results.py
 Rules (checked by `tests/test_architecture.py`):
 
 1. A module imports only from layers **below** its own (L3 -> L2 -> L1 -> L0).
-2. Modules in the **same** layer never import each other. If two tools need the same code, it moves
-   down a layer (or the tools exchange files instead).
+2. Packages in the **same** layer never import each other (e.g. `analysis` and `video`; inside `ui`, modules may only share
+   `ui/common.py`). If two tools need the same code, it moves down a layer (or the tools exchange files instead).
 3. L0-L2 contain no widget code, so any other front end (CLI, napari, Voila) can reuse them.
 4. Tools communicate **only through result folders** (see `results_contract.md`).
 
