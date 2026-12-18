@@ -11,5 +11,5 @@ python -c "import jupyterlab, skimage, ipywidgets, tifffile, joblib" 2>nul || (
     python -m pip install --upgrade pip
     python -m pip install -r requirements.txt
 )
-jupyter lab Incucyte_Segmentation_Viewer.ipynb
+jupyter lab notebooks/00_home.ipynb
 pause

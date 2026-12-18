@@ -127,6 +127,11 @@ def discover(root: str | Path) -> pd.DataFrame:
     return df[INDEX_COLUMNS]
 
 
+def path_lookup(index: pd.DataFrame) -> dict:
+    """``{(vessel_key, channel, well, position, tp_idx): path}`` for O(1) image lookups."""
+    return dict(zip(zip(index.vessel_key, index.channel, index.well, index.position, index.tp_idx), index.path))
+
+
 # ----------------------------------------------------------------------------- plate map
 def find_plate_maps(root: str | Path) -> list[Path]:
     return sorted(Path(root).rglob("*.PlateMap"))

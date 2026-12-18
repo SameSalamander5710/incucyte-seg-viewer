@@ -1,7 +1,7 @@
 import matplotlib
 matplotlib.use("Agg")
 
-from incucyte_seg.viewer import SegmentationViewer
+from incucyte.ui.segmentation_ui import SegmentationViewer
 
 
 def test_viewer_smoke(archive_root, tmp_path):

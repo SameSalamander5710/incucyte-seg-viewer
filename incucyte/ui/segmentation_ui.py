@@ -1,6 +1,6 @@
 """Interactive viewer (ipywidgets) on top of the pure-python core.
 
-    from incucyte_seg.viewer import launch
+    from incucyte.ui.segmentation_ui import launch
     viewer = launch("Archived_Data", "Exports")
 
 The widget only wires controls to ``segmentation.segment`` / ``preview.draw_preview`` /
@@ -20,11 +20,11 @@ import matplotlib.pyplot as plt
 import ipywidgets as W
 from IPython.display import display
 
-from .archive import (channel_display, discover, extract_zips, find_plate_maps, parse_plate_map,
+from incucyte.core.archive import (channel_display, discover, extract_zips, find_plate_maps, parse_plate_map,
                       read_image_cached, well_sort_key)
-from .batch import ExportSelection, run_export, select_images
-from .preview import draw_preview
-from .segmentation import (POLARITIES, SPLIT_MODES, THR_MODES, SegParams, default_params, preprocess, segment)
+from incucyte.segmentation.batch import ExportSelection, run_export, select_images
+from incucyte.segmentation.preview import draw_preview
+from incucyte.segmentation.pipeline import (POLARITIES, SPLIT_MODES, THR_MODES, SegParams, default_params, preprocess, segment)
 
 _ST = {"description_width": "92px"}
 _L = W.Layout(width="360px")

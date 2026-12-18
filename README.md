@@ -1,22 +1,36 @@
-# incucyte-seg-viewer
+# Incucyte toolkit
 
-Interactive thresholding / segmentation of **Incucyte archive** images (Phase + fluorescence channels), with a
-parallel batch export of per-object measurements for downstream statistics.
+Analysis toolkit for **Incucyte archive** images (Phase + fluorescence): interactive segmentation with parallel export,
+followed by separate tools that build on the exported results. Each tool is one numbered notebook:
 
-* Reads the archive exactly as the instrument exports it - no renaming or conversion.
-* Live preview: channel / well / position / time point / threshold / splitting / min/max size / zoom/pan.
-* **Apply to selection & export**: any set of channels/wells/positions/time points, on N CPU cores.
-* Output is tidy CSV (one row per object, plus plate-map annotations) + per-image summary + the exact settings used.
+| Notebook | Tool | Status |
+|---|---|---|
+| `notebooks/00_home.ipynb` | Start page: what is in `Archived_Data/` and `Exports/` | available |
+| `notebooks/01_segmentation.ipynb` | Interactive thresholding / segmentation, parallel export of objects + masks | available |
+| `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | planned |
+| `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | planned |
+| `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/`) | placeholder |
+| `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | planned |
+
+Tools never import each other; they exchange data through result folders (`Exports/`, `Analysis/`), so a new tool can be
+added without touching the old ones. See `docs/architecture.md` and `docs/adding_a_tool.md`.
 
 ## Quick start
 
 1. Unzip your Incucyte archive into `Archived_Data/` (or just drop the `.zip` there - it is unzipped for you).
 2. **Windows:** double-click `launch_windows.bat`. **Mac/Linux:** `bash launch_mac_linux.sh`.
-   (First run creates a private environment and installs the requirements; JupyterLab then opens the notebook.)
-   Manual alternative: `pip install -r requirements.txt` then `jupyter lab Incucyte_Segmentation_Viewer.ipynb`.
-3. Run the first code cell. Tune on the **Segmentation** tab, export on the **Export** tab.
+   (First run creates a private environment and installs the requirements; JupyterLab then opens `notebooks/00_home.ipynb`.)
+   Manual alternative: `pip install -r requirements.txt` then `jupyter lab notebooks/00_home.ipynb`.
+3. Open `01_segmentation.ipynb`, run the first code cell. Tune on the **Segmentation** tab, export on the **Export** tab.
 
 Needs Python >= 3.10.
+
+## 01 - Segmentation
+
+Interactive thresholding / segmentation with a live preview (channel / well / position / time point / threshold /
+splitting / min/max size / zoom/pan) and **Apply to selection & export** for any set of channels/wells/positions/time points
+on N CPU cores. Output is tidy CSV (one row per object, plus plate-map annotations), a per-image summary and the exact
+settings used. Tick *also save label masks* if you plan to use the colocalization or video tools.
 
 ## Expected data layout
 
@@ -26,7 +40,7 @@ Archived_Data/<anything>/EssenFiles/PlateMaps/<id>.PlateMap          (optional, 
 ```
 
 * Channels seen in the sample: `Ph`, `C2`, `C3`, `Seed`. Friendly names live in `CHANNEL_LABELS` in
-  `incucyte_seg/archive.py` (**`C2 = Orange`, `C3 = NIR` is an assumption** - edit if your instrument differs).
+  `incucyte/core/archive.py` (**`C2 = Orange`, `C3 = NIR` is an assumption** - edit if your instrument differs).
 * Each TIFF is a multi-page *pyramid*; only page 0 (full resolution) is read. Fluorescence is **16-bit**, phase 8-bit,
   so thresholds are in raw intensity units (not clipped to 0-255).
 * Time points = distinct scan times of a vessel (`tp_idx` 0, 1, 2 ...); `elapsed_h` is hours since the vessel's first
@@ -83,17 +97,21 @@ the **raw** image), then `area_um2, equiv_diameter_um` if you enter um/pixel, th
 ## Layout
 
 ```
-incucyte_seg/archive.py       find/parse archive, plate map, read images
-incucyte_seg/segmentation.py  SegParams + segment() + measure_objects()   (pure functions)
-incucyte_seg/batch.py         parallel export
-incucyte_seg/preview.py       matplotlib preview figure
-incucyte_seg/viewer.py        ipywidgets UI (the only UI-specific part)
-tests/                        pytest, uses a synthetic archive (no real data needed): pip install -r requirements-dev.txt; pytest
+notebooks/    00_home ... 05_video_export      thin notebooks (bootstrap cell + one launch call)
+incucyte/
+  core/          archive, metadata, paths, results   (L0: shared foundation)
+  segmentation/  pipeline, batch, masks, preview     (L1)
+  analysis/      time series, colocalization, ...    (L2)
+  video/         compositing, overlays, mp4          (L2)
+  ui/            ipywidgets front-ends               (L3, one per notebook)
+docs/         architecture.md, results_contract.md, adding_a_tool.md
+tests/        pytest, uses a synthetic archive (no real data needed): pip install -r requirements-dev.txt; pytest
 ```
 
-Because the logic is UI-free, another front end (napari, a CLI, Voila) can reuse `archive`/`segmentation`/`batch` as is.
+A module may import only from layers below it, and tools in the same layer never import each other
+(enforced by `tests/test_architecture.py`). The logic is UI-free, so another front end (napari, a CLI, Voila) can reuse it.
 
 ## Known limitations / ideas
 
-* No object tracking across time points yet (objects are independent per frame).
+* No object tracking across time points yet (see docs/ for the open design questions).
 * Thresholds are global per channel; no per-well overrides.

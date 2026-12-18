@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from incucyte_seg.archive import discover, parse_plate_map, read_image, find_plate_maps
-from incucyte_seg.segmentation import SegParams, segment, measure_objects, estimate_background
+from incucyte.core.archive import discover, parse_plate_map, read_image, find_plate_maps
+from incucyte.segmentation.pipeline import SegParams, segment, measure_objects, estimate_background
 from conftest import blobs
 
 

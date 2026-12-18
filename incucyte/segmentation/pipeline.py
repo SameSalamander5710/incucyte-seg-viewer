@@ -88,7 +88,7 @@ class SegParams:
 
 def default_params(channel: str) -> SegParams:
     """Sensible starting points; you will still want to tune per channel."""
-    from .archive import PHASE_CHANNELS
+    from incucyte.core.archive import PHASE_CHANNELS
     if channel in PHASE_CHANNELS:
         return SegParams(bg_size=0, smooth_sigma=1.5, polarity="deviation", thr_mode="manual", thr=10.0,
                          fill_holes=True, open_px=0, close_px=2, split="distance", seed_sigma=1.0,

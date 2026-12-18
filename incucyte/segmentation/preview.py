@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from scipy import ndimage as ndi
 from skimage import color, segmentation
 
-from .segmentation import SegParams, SegResult
+from .pipeline import SegParams, SegResult
 
 
 def crop_window(shape, zoom: int, cy: int, cx: int):

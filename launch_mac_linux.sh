@@ -10,4 +10,4 @@ python -c "import jupyterlab, skimage, ipywidgets, tifffile, joblib" 2>/dev/null
     echo "Installing requirements (first run only, needs internet) ..."
     python -m pip install --upgrade pip && python -m pip install -r requirements.txt || exit 1
 }
-exec jupyter lab Incucyte_Segmentation_Viewer.ipynb
+exec jupyter lab notebooks/00_home.ipynb

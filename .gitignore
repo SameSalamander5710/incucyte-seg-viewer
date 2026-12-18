@@ -4,6 +4,10 @@ Archived_Data/*
 !Archived_Data/README.md
 Exports/*
 !Exports/.gitkeep
+Analysis/*
+!Analysis/.gitkeep
+Videos/*
+!Videos/.gitkeep
 
 # Python / Jupyter
 __pycache__/

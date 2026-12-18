@@ -12,18 +12,15 @@ Output layout (inside ``Exports/<run_name>/``)::
     summary_per_image.csv                counts / area fraction per image (one row per image)
     objects/<channel>/<well>_pos<pos>/objects.csv
     masks/<channel>/<well>_pos<pos>/tp0000.tif   (only if save_masks=True)
-    params.json                          exact settings + selection + versions (reproducibility)
+    params.json                          kind/schema header + exact settings + selection (see core/results.py)
     errors.csv                           only if some images failed
 """
 from __future__ import annotations
 
-import json
 import os
-import platform
 import shutil
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -31,9 +28,9 @@ import numpy as np
 import pandas as pd
 import tifffile
 
-from . import __version__
-from .archive import channel_label, read_image
-from .segmentation import SegParams, default_params, measure_objects, segment
+from incucyte.core.archive import channel_label, read_image
+from incucyte.core.results import KIND_SEGMENTATION, new_run_dir, write_meta
+from .pipeline import SegParams, default_params, measure_objects, segment
 
 META_COLS = ["archive", "vessel", "channel", "channel_label", "well", "position", "tp_idx",
              "timestamp", "elapsed_h"]
@@ -140,11 +137,7 @@ def run_export(index: pd.DataFrame, sel: ExportSelection, params_by_channel: dic
     imgs = select_images(index, sel)
     if imgs.empty:
         raise ValueError("Selection matches no images.")
-    run_name = run_name or datetime.now().strftime("run_%Y%m%d_%H%M%S")
-    run_dir = Path(out_root) / run_name
-    if run_dir.exists() and any(run_dir.iterdir()):
-        raise FileExistsError(f"{run_dir} already exists - choose another run name (nothing is overwritten).")
-    run_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = new_run_dir(out_root, run_name, "run")   # never overwrites an existing run
 
     params = {ch: (params_by_channel.get(ch) or default_params(ch)).validate() for ch in sel.channels}
     annot_cols, annot = [], {}
@@ -203,10 +196,8 @@ def run_export(index: pd.DataFrame, sel: ExportSelection, params_by_channel: dic
     shutil.rmtree(run_dir / "_parts", ignore_errors=True)
 
     seconds = time.perf_counter() - t_start
-    meta = {
-        "created": datetime.now().isoformat(timespec="seconds"),
-        "incucyte_seg_version": __version__,
-        "python": platform.python_version(),
+    write_meta(run_dir, KIND_SEGMENTATION, {
+        "vessel_key": sel.vessel_key,
         "selection": {"vessel_key": sel.vessel_key, "channels": sel.channels, "wells": sel.wells,
                       "positions": sel.positions, "tp_start": sel.tp_start, "tp_stop": sel.tp_stop,
                       "tp_step": sel.tp_step},
@@ -214,8 +205,7 @@ def run_export(index: pd.DataFrame, sel: ExportSelection, params_by_channel: dic
         "channel_labels": {ch: channel_label(ch) for ch in sel.channels},
         "pixel_size_um": pixel_size_um, "n_jobs": n_jobs, "save_masks": save_masks,
         "n_images": total, "n_objects": n_obj, "n_errors": len(errors), "seconds": round(seconds, 1),
-    }
-    (run_dir / "params.json").write_text(json.dumps(meta, indent=2))
+    })
     return ExportResult(run_dir=run_dir, n_images=total, n_objects=n_obj, n_errors=len(errors), seconds=seconds,
                         files={"objects_all": all_path, "summary": run_dir / "summary_per_image.csv",
                                "params": run_dir / "params.json"})

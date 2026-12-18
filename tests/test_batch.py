@@ -3,9 +3,9 @@ import json
 import pandas as pd
 import pytest
 
-from incucyte_seg.archive import discover, find_plate_maps, parse_plate_map
-from incucyte_seg.batch import ExportSelection, run_export, select_images
-from incucyte_seg.segmentation import SegParams
+from incucyte.core.archive import discover, find_plate_maps, parse_plate_map
+from incucyte.segmentation.batch import ExportSelection, run_export, select_images
+from incucyte.segmentation.pipeline import SegParams
 
 PARAMS = {"C2": SegParams(smooth_sigma=1.0, thr_mode="manual", thr=300, split="intensity", min_area=10),
           "Ph": SegParams(polarity="deviation", thr=5, min_area=10)}
