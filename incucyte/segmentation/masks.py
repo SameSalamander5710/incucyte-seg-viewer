@@ -18,10 +18,14 @@ from .pipeline import SegParams, segment
 
 
 class LabelSource:
-    def __init__(self, run: RunInfo, index: pd.DataFrame, cache_size: int = 16):
+    def __init__(self, run: RunInfo, index: pd.DataFrame | None = None, cache_size: int = 16, lut: dict | None = None):
+        """``index``: archive index (``core.archive.discover``); or pass a ready ``lut`` (``path_lookup`` result,
+        possibly restricted to the images you need - handy when sending work to other processes)."""
         if run.kind != "segmentation":
             raise ValueError(f"{run.name} is a '{run.kind}' run, not a segmentation run.")
-        self.run, self._lut = run, path_lookup(index)
+        if lut is None and index is None:
+            raise ValueError("give either the archive index or a lookup table")
+        self.run, self._lut = run, (lut if lut is not None else path_lookup(index))
         self._cache: dict = {}
         self._cache_size = cache_size
         self._params: dict[str, SegParams] = {}

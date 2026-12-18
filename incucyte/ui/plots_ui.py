@@ -21,8 +21,10 @@ EXAMPLE_GROUPS = "Control: B2, B3\nTreated: C2-C4   # B2-B5 = a row/column range
 
 
 class PlotViewer:
-    def __init__(self, project: Project):
+    def __init__(self, project: Project, kinds: tuple | None = None, select=None):
+        """``kinds``: only list result folders of these kinds (e.g. ``("colocalization",)``); ``select``: folder to pre-select."""
         self.project = project
+        self.kinds, self.select = kinds, (str(select) if select else None)
         self._loading = True
         self._tables: dict = {}
         self.table: pd.DataFrame | None = None
@@ -124,10 +126,12 @@ class PlotViewer:
         return self
 
     def rescan(self):
-        self._runs = [r for r in list_runs(self.project) if r.file("summary_per_image.csv").exists()]
+        self._runs = [r for r in list_runs(self.project)
+                      if r.file("summary_per_image.csv").exists() and (self.kinds is None or r.kind in self.kinds)]
         self._loading = True
         try:
-            set_opts(self.run_dd, [(r.label, str(r.path)) for r in self._runs], self.run_dd.value)
+            set_opts(self.run_dd, [(r.label, str(r.path)) for r in self._runs], self.select or self.run_dd.value)
+            self.select = None
         finally:
             self._loading = False
         if not self._runs:
@@ -178,9 +182,9 @@ class PlotViewer:
         self._loading = True
         try:
             mets = metric_columns(t)
-            pref = self.metric.value if self.metric.value in mets else ("n_filtered" if "n_filtered" in mets and
-                                                                         self.filter_txt.value.strip() else
-                                                                         "n_objects" if "n_objects" in mets else None)
+            pref = self.metric.value if self.metric.value in mets else next(
+                (m for m in (["n_filtered"] if self.filter_txt.value.strip() else []) + ["n_coloc_A", "n_objects"]
+                 if m in mets), None)
             set_opts(self.metric, mets, pref)
             wells = sorted(t["well"].unique(), key=well_sort_key)
             poss = sorted(int(x) for x in t["position"].unique())
@@ -282,5 +286,5 @@ class PlotViewer:
                 traceback.print_exc()
 
 
-def launch(project: Project) -> PlotViewer:
-    return PlotViewer(project).show()
+def launch(project: Project, kinds: tuple | None = None, select=None) -> PlotViewer:
+    return PlotViewer(project, kinds, select).show()

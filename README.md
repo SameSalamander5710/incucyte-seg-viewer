@@ -8,7 +8,7 @@ followed by separate tools that build on the exported results. Each tool is one 
 | `notebooks/00_home.ipynb` | Start page: what is in `Archived_Data/` and `Exports/` | available |
 | `notebooks/01_segmentation.ipynb` | Interactive thresholding / segmentation, parallel export of objects + masks | available |
 | `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | available |
-| `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | planned |
+| `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | available |
 | `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/`) | placeholder |
 | `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | planned |
 
@@ -43,6 +43,15 @@ Plots a metric against time from any result folder with a `summary_per_image.csv
 * metrics: object count, area fraction (~ confluence), mean area/intensity ..., or a **gated count** (`mean_intensity > 500 and area_px < 300`);
   optional fold change vs the first time point; legend, colours, size, error style are adjustable.
 * **Save** writes `Analysis/plots/<name>/` with the figure (png/svg/pdf), `plot_data.csv` (exactly what was drawn) and `params.json`.
+
+## 03 - Colocalization
+
+Compares the **masks of two channels from finished segmentation runs** (so each channel keeps the threshold/splitting tuned for it
+in notebook 01; masks are read from the run or re-created from its saved settings). Two objects colocalize when they overlap by at
+least N pixels and by a minimum fraction (of the smaller / A / B / larger object, or IoU). The preview shows A (red), B (green) and the
+colocalized objects outlined. Export several channel pairs at once, in parallel, to `Analysis/colocalization/<name>/`:
+`summary_per_image.csv` (`n_A, n_B, n_coloc_A, n_coloc_B, frac_A_coloc, overlap_px ...`), `pairs.csv` and `objects_coloc.csv`.
+The last cell of the notebook (and notebook 02) plots e.g. `n_coloc_A` vs time with the same grouping/error-bar options.
 
 ## Expected data layout
 
