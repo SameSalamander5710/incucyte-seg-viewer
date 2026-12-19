@@ -10,7 +10,7 @@ followed by separate tools that build on the exported results. Each tool is one 
 | `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | available |
 | `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | available |
 | `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/`) | placeholder |
-| `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | planned |
+| `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | available |
 
 Tools never import each other; they exchange data through result folders (`Exports/`, `Analysis/`), so a new tool can be
 added without touching the old ones. See `docs/architecture.md` and `docs/adding_a_tool.md`.
@@ -52,6 +52,16 @@ least N pixels and by a minimum fraction (of the smaller / A / B / larger object
 colocalized objects outlined. Export several channel pairs at once, in parallel, to `Analysis/colocalization/<name>/`:
 `summary_per_image.csv` (`n_A, n_B, n_coloc_A, n_coloc_B, frac_A_coloc, overlap_px ...`), `pairs.csv` and `objects_coloc.csv`.
 The last cell of the notebook (and notebook 02) plots e.g. `n_coloc_A` vs time with the same grouping/error-bar options.
+
+## 05 - Video export
+
+mp4 per well/position: the phase image as grey base with each fluorescence channel laid over it in a colour of your choice
+(blend modes `alpha`, `screen`, `add`; display ranges fixed over the whole video, or set manually; gamma and opacity per channel).
+Optional **mask layers** from segmentation runs (outline / fill / both, colour, line width, opacities), **time stamp**
+(`hh:mm`, `d hh:mm`, hours, clock time or a custom format; 0 = first scan of the archive or first video frame) and a **scale bar**
+whose pixel size is read from the archive (`Diag.zip`, e.g. 1.24 um/pixel at 10x; can be overridden). FPS, quality (CRF) and output
+size are adjustable, frames are rendered in parallel, and a live preview shows any frame with the same settings.
+Output: `Videos/<folder>/<well>_pos<n>.mp4` + `params.json`. Encoding uses ffmpeg via the `imageio-ffmpeg` package (installed with the requirements).
 
 ## Expected data layout
 

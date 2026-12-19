@@ -52,3 +52,8 @@ metric column (e.g. `n_objects`). Other tools can therefore feed it by writing t
 | `summary_per_image.csv` | one row per image and channel pair: id columns + plate-map columns, `channel` = `"A~B"`, `n_A, n_B, n_coloc_A, n_coloc_B, n_pairs, n_A_only, n_B_only, frac_A_coloc, frac_B_coloc, area_A_px, area_B_px, overlap_px, overlap_area_fraction, mask_jaccard` (plot-able in notebook 02) |
 | `pairs.csv` | every overlapping (A object, B object): `a_id, b_id, overlap_px, area_a, area_b, frac_a, frac_b, frac_min, frac_max, iou, coloc` |
 | `objects_coloc.csv` | every object of A and B: `role` (A/B), `channel_src`, `object_id, area_px, n_partners, best_partner_id, best_overlap_px, best_iou, coloc` - join to `objects_all.csv` of the segmentation run on `well, position, tp_idx, channel_src=channel, object_id` |
+
+## Video folder: `Videos/<name>/`
+
+`<well>_pos<n>.mp4` files and `params.json` (`kind: "video"`, the full `spec` = channels, colours, ranges, masks, time stamp and
+scale-bar settings, per-video info incl. the pixel size used; `sources` = the segmentation runs used for masks).
