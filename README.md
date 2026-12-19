@@ -9,7 +9,7 @@ followed by separate tools that build on the exported results. Each tool is one 
 | `notebooks/01_segmentation.ipynb` | Interactive thresholding / segmentation, parallel export of objects + masks | available |
 | `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | available |
 | `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | available |
-| `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/`) | placeholder |
+| `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/tracking_design.md`) | placeholder |
 | `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | available |
 
 Tools never import each other; they exchange data through result folders (`Exports/`, `Analysis/`), so a new tool can be
@@ -24,6 +24,10 @@ added without touching the old ones. See `docs/architecture.md` and `docs/adding
 3. Open `01_segmentation.ipynb`, run the first code cell. Tune on the **Segmentation** tab, export on the **Export** tab.
 
 Needs Python >= 3.10.
+
+Where things go (all inside the repo folder, all git-ignored): raw data in `Archived_Data/`, segmentation runs in `Exports/<run>/`,
+downstream results in `Analysis/<tool>/<name>/` (plots, colocalization, ...), videos in `Videos/<name>/`. Nothing is ever overwritten:
+each run gets its own folder, and every folder has a `params.json` with the exact settings used.
 
 ## 01 - Segmentation
 

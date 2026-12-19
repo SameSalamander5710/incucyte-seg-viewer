@@ -21,7 +21,7 @@ tests/                    pytest; uses a synthetic archive, no real data needed
 
 ```
 L3  incucyte/ui/            ipywidgets front-ends, one module per notebook
-L2  incucyte/analysis/      timeseries.py  colocalization.py  tracking/ (placeholder)
+L2  incucyte/analysis/      timeseries.py  colocalization.py  tracking/ (placeholder, see tracking_design.md)
     incucyte/video/         compose.py  overlays.py  render.py
 L1  incucyte/segmentation/  pipeline.py  batch.py  masks.py  preview.py
 L0  incucyte/core/          archive.py  metadata.py  paths.py  results.py
