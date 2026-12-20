@@ -122,3 +122,15 @@ def test_real_run_table_and_filtered_counts(archive_root, tmp_path):
     assert g == {"A549": ["A1"], "K562": ["B2"]}
     a = aggregate(t, SeriesSpec(mode="groups", groups=g))
     assert a["mean"].eq(4).all()
+
+
+def test_ylim_fixes_the_axis_and_validates():
+    spec = SeriesSpec(mode="wells", wells=["A1"])
+    a = aggregate(table(), spec)
+    assert plot_timeseries(a, spec, ylim=(0, 600)).axes[0].get_ylim() == (0, 600)
+    lo, hi = plot_timeseries(a, spec, ylim=(None, 50)).axes[0].get_ylim()
+    assert hi == 50 and lo < 5                                       # only the top end fixed
+    auto = plot_timeseries(a, spec).axes[0].get_ylim()
+    assert auto != (0, 600)
+    with pytest.raises(ValueError, match="minimum"):
+        plot_timeseries(a, spec, ylim=(10, 10))

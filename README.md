@@ -45,7 +45,7 @@ Plots a metric against time from any result folder with a `summary_per_image.csv
 * **one per group of wells** - groups typed as `Control: B2, B3, C2-C4` or built from plate-map columns (compound, cell type, ...).
   Each well is first averaged over its positions and the error bars are over the **wells** of the group (or over all images).
 * metrics: object count, area fraction (~ confluence), mean area/intensity ..., or a **gated count** (`mean_intensity > 500 and area_px < 300`);
-  optional fold change vs the first time point; legend, colours, size, error style are adjustable.
+  optional fold change vs the first time point; fixed y-axis range, legend, colours, size, error style are adjustable.
 * **Save** writes `Analysis/plots/<name>/` with the figure (png/svg/pdf), `plot_data.csv` (exactly what was drawn) and `params.json`.
 
 ## 03 - Colocalization

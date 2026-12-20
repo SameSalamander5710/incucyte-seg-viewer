@@ -39,3 +39,24 @@ def test_plot_viewer_end_to_end(archive_root, tmp_path):
     d = project.tool_dir("plots") / "fig1"
     assert (d / "figure.png").exists() and read_meta(d)["sources"][0]["run"] == "seg1"
     assert read_meta(d)["count_query"] == "area_px > 0"
+
+
+def test_plot_viewer_y_limits(archive_root, tmp_path):
+    project = Project(tmp_path).ensure()
+    idx = discover(archive_root)
+    run_export(idx, ExportSelection("FakeArchive:7", ["C2"], ["A1"]), {"C2": SegParams(thr=300, min_area=10)},
+               project.exports_dir, "seg1", n_jobs=1)
+    v = PlotViewer(project)
+    v._loading = False
+    v.rescan()
+    v._refresh()
+    assert v.ylim() is None and v.y_min.disabled
+    v.y_auto.value = False                                           # fields start from the automatic limits
+    auto_lo, auto_hi = v.last[0].axes[0].get_ylim()
+    assert (v.y_min.value, v.y_max.value) == (round(auto_lo, 4), round(auto_hi, 4)) and not v.y_min.disabled
+    v.y_min.value, v.y_max.value = 0, 600
+    fig, agg, spec = v.build_figure()
+    assert fig.axes[0].get_ylim() == (0, 600)
+    v.save_name.value = "fixed_y"
+    v._save()
+    assert read_meta(project.tool_dir("plots") / "fixed_y")["ylim"] == [0.0, 600.0]

@@ -77,6 +77,11 @@ class PlotViewer:
         self.cmap = dropdown("colours", ["tab10", "tab20", "Set1", "Dark2", "viridis", "plasma"], "tab10", "260px")
         self.title = W.Text(description="title", style=STYLE, layout=W.Layout(width="360px"))
         self.ylabel = W.Text(description="y label", placeholder="auto", style=STYLE, layout=W.Layout(width="360px"))
+        self.y_auto = W.Checkbox(value=True, description="auto y range", indent=False, layout=W.Layout(width="130px"))
+        self.y_min = W.FloatText(value=0.0, description="y min", style={"description_width": "45px"},
+                                 layout=W.Layout(width="150px"), disabled=True)
+        self.y_max = W.FloatText(value=1.0, description="y max", style={"description_width": "45px"},
+                                 layout=W.Layout(width="150px"), disabled=True)
         self.fig_w = slider(W.FloatSlider, "width in", 8.0, 4.0, 16.0, 0.5, "260px", readout_format=".1f")
         self.fig_h = slider(W.FloatSlider, "height in", 5.0, 3.0, 10.0, 0.5, "260px", readout_format=".1f")
         # save
@@ -96,7 +101,7 @@ class PlotViewer:
                            W.HBox([self.wells, self.positions, self.tp]), self.group_box])
         look_tab = W.VBox([W.HBox([self.error, self.error_style, self.xaxis]), self.normalize,
                            W.HBox([self.legend, self.show_n, self.cmap]), W.HBox([self.title, self.ylabel]),
-                           W.HBox([self.fig_w, self.fig_h])])
+                           W.HBox([self.y_auto, self.y_min, self.y_max]), W.HBox([self.fig_w, self.fig_h])])
         save_tab = W.VBox([self.save_name, W.HBox([self.formats, self.dpi]), self.save_btn, self.save_log])
         self.tabs = W.Tab(children=[data_tab, look_tab, save_tab])
         for i, t in enumerate(["Data & grouping", "Look", "Save"]):
@@ -114,9 +119,11 @@ class PlotViewer:
         self.ylabel.continuous_update = False
         for w in (self.metric, self.mode, self.wells, self.positions, self.tp, self.group_text, self.group_cols,
                   self.plate_dd, self.group_level, self.error, self.error_style, self.xaxis, self.normalize,
-                  self.legend, self.show_n, self.cmap, self.title, self.ylabel, self.fig_w, self.fig_h):
+                  self.legend, self.show_n, self.cmap, self.title, self.ylabel, self.fig_w, self.fig_h,
+                  self.y_auto, self.y_min, self.y_max):
             w.observe(self._on_change, "value")
         self.mode.observe(self._on_mode, "value")
+        self.y_auto.observe(self._on_y_auto, "value")
         self.save_btn.on_click(self._save)
 
     # ------------------------------------------------------------------------ state
@@ -241,6 +248,21 @@ class PlotViewer:
             group_level=self.group_level.value, error=self.error.value, x=self.xaxis.value,
             normalize=self.normalize.value, tp_range=tuple(self.tp.value))
 
+    def _on_y_auto(self, _=None):
+        """Unticking 'auto' starts from the limits of the current plot, so they can be edited from there."""
+        manual = not self.y_auto.value
+        self.y_min.disabled = self.y_max.disabled = not manual
+        if manual and self.last is not None:
+            lo, hi = self.last[0].axes[0].get_ylim()
+            self._loading = True
+            try:
+                self.y_min.value, self.y_max.value = round(float(lo), 4), round(float(hi), 4)
+            finally:
+                self._loading = False
+
+    def ylim(self):
+        return None if self.y_auto.value else (self.y_min.value, self.y_max.value)
+
     def build_figure(self):
         spec = self.spec()
         agg = aggregate(self.table, spec)
@@ -248,7 +270,7 @@ class PlotViewer:
             raise ValueError("nothing to plot with this selection")
         fig = plot_timeseries(agg, spec, title=self.title.value, ylabel=self.ylabel.value or None,
                               error_style=self.error_style.value, show_n=self.show_n.value,
-                              legend=self.legend.value, cmap=self.cmap.value, figsize=(self.fig_w.value, self.fig_h.value))
+                              legend=self.legend.value, cmap=self.cmap.value, figsize=(self.fig_w.value, self.fig_h.value), ylim=self.ylim())
         return fig, agg, spec
 
     def _refresh(self):
@@ -278,7 +300,7 @@ class PlotViewer:
                 src = [{"run": run.path.name, "kind": run.kind, "channel": self.channel.value}]
                 d = save_plot(self.project.tool_dir("plots"), self.save_name.value.strip() or None, fig, agg, spec, src,
                               formats=tuple(self.formats.value) or ("png",), dpi=self.dpi.value,
-                              extra={"count_query": self.filter_txt.value.strip() or None,
+                              extra={"count_query": self.filter_txt.value.strip() or None, "ylim": self.ylim(),
                                      "channel": self.channel.value})
                 plt.close(fig)
                 print(f"Saved -> {d}")

@@ -260,9 +260,11 @@ def plot_timeseries(agg: pd.DataFrame, spec: SeriesSpec, *, ax=None, title: str 
                     xlabel: str | None = None, error_style: str = "bars", show_n: bool = False,
                     legend: bool | str = "auto", legend_loc: str = "best", colors: dict | None = None,
                     cmap: str = "tab10", linewidth: float = 1.8, marker: str = "o", markersize: float = 4.5,
-                    figsize=(8, 5), capsize: float = 3.0, alpha_band: float = 0.2):
+                    figsize=(8, 5), capsize: float = 3.0, alpha_band: float = 0.2,
+                    ylim: tuple | None = None):
     """Draw ``aggregate`` output. Returns the matplotlib Figure. A legend is shown whenever there is more than one
-    series (``legend="auto"``); with many series it moves outside the axes."""
+    series (``legend="auto"``); with many series it moves outside the axes. ``ylim=(low, high)`` fixes the y range
+    (either end may be ``None`` to keep that end automatic)."""
     import matplotlib.pyplot as plt
     import matplotlib as mpl
     if ax is None:
@@ -300,6 +302,11 @@ def plot_timeseries(agg: pd.DataFrame, spec: SeriesSpec, *, ax=None, title: str 
     ax.set_ylabel(ylabel or (base + (f"\n{err_txt}" if err_txt and spec.mode != "positions" else "")))
     if title:
         ax.set_title(title)
+    if ylim is not None and (ylim[0] is not None or ylim[1] is not None):
+        lo, hi = ylim
+        if lo is not None and hi is not None and lo >= hi:
+            raise ValueError(f"y axis: minimum ({lo:g}) must be smaller than maximum ({hi:g})")
+        ax.set_ylim(bottom=lo, top=hi)
     ax.spines[["top", "right"]].set_visible(False)
     want_legend = (len(series) > 1) if legend == "auto" else bool(legend)
     if want_legend:
