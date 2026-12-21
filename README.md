@@ -65,6 +65,7 @@ Optional **mask layers** from segmentation runs (outline / fill / both, colour, 
 (`hh:mm`, `d hh:mm`, hours, clock time or a custom format; 0 = first scan of the archive or first video frame) and a **scale bar**
 whose pixel size is read from the archive (`Diag.zip`, e.g. 1.24 um/pixel at 10x; can be overridden). FPS, quality (CRF) and output
 size are adjustable, frames are rendered in parallel, and a live preview shows any frame with the same settings.
+A **crop** (pixels to cut from each of the four edges) can be typed or drawn with the mouse on a picture of the frame (needs `ipympl`).
 Output: `Videos/<folder>/<well>_pos<n>.mp4` + `params.json`. Encoding uses ffmpeg via the `imageio-ffmpeg` package (installed with the requirements).
 
 ## Expected data layout

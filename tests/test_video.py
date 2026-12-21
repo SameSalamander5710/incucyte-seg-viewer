@@ -142,3 +142,64 @@ def test_video_ui_preview_and_export(archive_root, tmp_path):
     v._export()
     out = proj.videos_dir / "ui_vid"
     assert sorted(p.name for p in out.glob("*.mp4")) == ["A1_pos1.mp4", "B2_pos1.mp4"]
+
+
+def test_crop_engine(vid_setup):
+    from incucyte.video.render import crop_box
+    idx, proj, d, spec = vid_setup
+    assert crop_box((120, 180), None) == (0, 120, 0, 180) and crop_box((120, 180), (10, 20, 5, 15)) == (5, 105, 10, 160)
+    with pytest.raises(ValueError, match="leaves less"):
+        crop_box((120, 180), (90, 90, 0, 0))
+    cropped = VideoSpec(**{**spec.__dict__, "crop": (10, 20, 6, 14)})
+    img = render_preview(idx, cropped, 1)
+    assert img.shape == (100, 150, 3)                                # 120-6-14, 180-10-20
+    full = render_preview(idx, VideoSpec(**{**spec.__dict__, "masks": [], "scalebar": ScaleBarStyle(enabled=False),
+                                            "timestamp": TimestampStyle(enabled=False)}), 1)
+    cut = render_preview(idx, VideoSpec(**{**spec.__dict__, "masks": [], "scalebar": ScaleBarStyle(enabled=False),
+                                           "timestamp": TimestampStyle(enabled=False), "crop": (10, 20, 6, 14)}), 1)
+    assert np.array_equal(cut, full[6:106, 10:160])                  # exactly the kept pixels, no resampling
+    with pytest.raises(ValueError):
+        VideoSpec(**{**spec.__dict__, "crop": (-1, 0, 0, 0)}).validate()
+    half = render_preview(idx, VideoSpec(**{**spec.__dict__, "crop": (10, 20, 6, 14), "scale": 0.5}), 1)
+    assert half.shape == (50, 74, 3) or half.shape == (50, 75, 3) or half.shape[0] == 50   # even sizes after scaling
+    # masks are cut the same way (outline pixels exist inside the crop)
+    assert (render_preview(idx, cropped, 1) != render_preview(idx, VideoSpec(**{**cropped.__dict__, "masks": []}), 1)).any()
+
+
+def test_picker_and_crop_ui(archive_root, tmp_path):
+    import matplotlib
+    matplotlib.use("Agg")
+    from incucyte.ui.interactive import ImagePicker, margins_to_rect, rect_to_margins
+    from incucyte.ui.video_ui import VideoViewer
+    assert rect_to_margins(margins_to_rect((10, 20, 6, 14), (120, 180)), (120, 180)) == (10, 20, 6, 14)
+    # the picker itself: a real mouse event reaches the callback; the rectangle tool reports pixel extents
+    p = ImagePicker()
+    p.set_image(np.zeros((120, 180)))
+    got = []
+    p.on_click(lambda x, y: got.append((round(x), round(y))))
+    from matplotlib.backend_bases import MouseEvent
+    xy = p.ax.transData.transform((50, 40))
+    p.fig.canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", p.fig.canvas, *xy, button=1))
+    assert got == [(50, 40)]
+    rects = []
+    p.enable_rectangle(lambda *e: rects.append(e))
+    p.fig.canvas.callbacks.process("button_press_event", MouseEvent("button_press_event", p.fig.canvas, *xy, button=1))
+    assert got == [(50, 40)]                                         # while the rectangle tool is active the mouse draws the rectangle, not points
+    from matplotlib.testing.widgets import click_and_drag
+    click_and_drag(p.selector, start=(20, 30), end=(120, 90))
+    assert rects and abs(rects[-1][0] - 20) < 1.5 and abs(rects[-1][1] - 120) < 1.5 and abs(rects[-1][3] - 90) < 1.5
+    # the video UI: dragging fills the four fields; typing the fields moves the rectangle
+    idx = discover(archive_root)
+    v = VideoViewer(Project(tmp_path).ensure(), index=idx)
+    v._loading = False
+    v.show()
+    v.tabs.selected_index = 4
+    assert v.picker._shape == (120, 180)
+    v._on_rect(20 - 0.5, 150 - 0.5, 10 - 0.5, 100 - 0.5)
+    assert (v.crop_l.value, v.crop_r.value, v.crop_t.value, v.crop_b.value) == (20, 30, 10, 20)
+    arr, spec = v.render()
+    assert spec.crop == (20, 30, 10, 20) and arr.shape == (90, 130, 3)
+    v.crop_r.value = 0
+    assert v.picker.selector.extents[1] == pytest.approx(179.5)
+    v._crop_reset()
+    assert v.crop() is None

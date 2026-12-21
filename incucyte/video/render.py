@@ -43,6 +43,7 @@ class VideoSpec:
     legend: LegendStyle = field(default_factory=LegendStyle)
     fps: int = 10
     crf: int = 20                                       # x264 quality: 14 (large/best) ... 28 (small)
+    crop: tuple[int, int, int, int] | None = None       # margins to cut (left, right, top, bottom) in image pixels
     scale: float = 1.0                                  # output size relative to the image (0.25-1.0)
     range_samples: int = 12                             # frames used to fix automatic display ranges
 
@@ -53,6 +54,8 @@ class VideoSpec:
             raise ValueError("scale must be between 0.1 and 1.0")
         if self.fps < 1:
             raise ValueError("fps must be >= 1")
+        if self.crop is not None and (len(self.crop) != 4 or min(self.crop) < 0):
+            raise ValueError("crop must be four non-negative margins (left, right, top, bottom)")
         if self.base is None and not [l for l in self.layers if l.visible]:
             raise ValueError("nothing to show: enable the base image or at least one channel")
         return self
@@ -100,6 +103,20 @@ def resolve_ranges(frames: list[dict], spec: VideoSpec) -> dict[str, tuple[float
     return ranges
 
 
+MIN_CROP_PX = 16
+
+
+def crop_box(shape, crop) -> tuple[int, int, int, int]:
+    """``(y0, y1, x0, x1)`` of the image part kept after cutting the margins ``crop = (left, right, top, bottom)``."""
+    h, w = shape[:2]
+    l, r, t, b = (0, 0, 0, 0) if not crop else [int(v) for v in crop]
+    y0, y1, x0, x1 = t, h - b, l, w - r
+    if y1 - y0 < MIN_CROP_PX or x1 - x0 < MIN_CROP_PX:
+        raise ValueError(f"crop (left {l}, right {r}, top {t}, bottom {b}) leaves less than {MIN_CROP_PX} px of the "
+                         f"{w}x{h} image")
+    return y0, y1, x0, x1
+
+
 def _even(n: int) -> int:
     return max(2, n - (n % 2))
 
@@ -123,6 +140,10 @@ def render_frame(frame: dict, spec: VideoSpec, ranges: dict, mask_sources: list[
         shape = shape or raw.shape
         layers.append((normalise(raw, *ranges[l.channel], l.gamma), hex_to_rgb(l.color), l.opacity))
     rgb = to_uint8(composite(base_img, layers, spec.blend, shape))
+    y0c, y1c, x0c, x1c = crop_box(shape, spec.crop)
+    if spec.crop:
+        rgb = rgb[y0c:y1c, x0c:x1c]
+    shape = rgb.shape[:2]                                   # size of what is kept: all later steps work on this
     W, H = output_size(shape, spec.scale)
     if (W, H) != (rgb.shape[1], rgb.shape[0]):
         rgb = np.asarray(Image.fromarray(rgb).resize((W, H), Image.LANCZOS))
@@ -135,6 +156,7 @@ def render_frame(frame: dict, spec: VideoSpec, ranges: dict, mask_sources: list[
                 continue
             lab = src.get(ml.channel, spec.well, spec.position, frame["tp_idx"])
             if lab is not None:
+                lab = lab[y0c:y1c, x0c:x1c]
                 label_layers.append((lab[np.ix_(yi, xi)] if (W, H) != (shape[1], shape[0]) else lab, ml))
     rgb = draw_masks(rgb, label_layers)
     eff_um = um_per_px / (W / shape[1]) if um_per_px else None

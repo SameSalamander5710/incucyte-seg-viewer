@@ -15,6 +15,7 @@ from incucyte.core.metadata import instrument_model, pixel_size_um
 from incucyte.core.paths import Project
 from incucyte.core.results import list_runs, open_run
 from incucyte.ui.common import STYLE, dropdown, set_opts, show, slider
+from incucyte.ui.interactive import ImagePicker, margins_to_rect, rect_to_margins
 from incucyte.video.compose import BLENDS, ChannelLayer
 from incucyte.video.overlays import (CORNERS, MASK_STYLES, TIME_FORMATS, LegendStyle, MaskLayer, ScaleBarStyle,
                                      TimestampStyle)
@@ -142,6 +143,23 @@ class VideoViewer:
             W.VBox([self.sb_on, self.sb_um, self.sb_info, self.sb_len, self.sb_len_help, self.sb_pos, self.sb_thick,
                     self.sb_size, self.sb_color, self.sb_label, self.lg_on, self.lg_pos])])
 
+        # crop
+        def crop_field(desc):
+            return W.BoundedIntText(value=0, min=0, max=10000, description=desc, style={"description_width": "50px"},
+                                    layout=W.Layout(width="150px"))
+        self.crop_l, self.crop_r = crop_field("left"), crop_field("right")
+        self.crop_t, self.crop_b = crop_field("top"), crop_field("bottom")
+        self.crop_reset = W.Button(description="reset (no crop)", layout=W.Layout(width="140px"))
+        self.crop_refresh = W.Button(description="update picture", layout=W.Layout(width="140px"))
+        self.crop_info = W.HTML()
+        self.picker = ImagePicker(figsize=(7.0, 5.2))
+        self.picker.enable_rectangle(self._on_rect)
+        crop_box_ui = W.VBox([
+            W.HTML("<b>Crop</b>: pixels to cut from each edge (of the stabilized frame if one is used). Type the four values, "
+                   "or <b>drag a rectangle on the picture</b> (drag the corners/edges to adjust)."),
+            W.HBox([self.crop_l, self.crop_r, self.crop_t, self.crop_b, self.crop_reset, self.crop_refresh]),
+            self.crop_info, self.picker.widget])
+
         # export
         ncpu = os.cpu_count() or 1
         self.fps = W.BoundedIntText(value=10, min=1, max=120, description="FPS", style=STYLE, layout=W.Layout(width="200px"))
@@ -165,8 +183,8 @@ class VideoViewer:
 
         source_box = W.VBox([self.dataset, W.HBox([self.well, self.pos]), self.tp_range, self.tp_step,
                              W.HBox([self.base, self.blend])])
-        self.tabs = W.Tab(children=[source_box, self.channels_box, self.masks_box, self.labels_box, export_box])
-        for i, t in enumerate(["Source", "Channels", "Masks", "Time stamp & scale bar", "Export"]):
+        self.tabs = W.Tab(children=[source_box, self.channels_box, self.masks_box, self.labels_box, crop_box_ui, export_box])
+        for i, t in enumerate(["Source", "Channels", "Masks", "Time stamp & scale bar", "Crop", "Export"]):
             self.tabs.set_title(i, t)
 
         self.pv_tp = W.IntSlider(value=0, min=0, max=0, description="preview frame", continuous_update=False, style=STYLE,
@@ -190,6 +208,11 @@ class VideoViewer:
             generic += list(m.values())
         for w in generic:
             w.observe(self._on_change, "value")
+        for w in (self.crop_l, self.crop_r, self.crop_t, self.crop_b):
+            w.observe(self._on_crop_fields, "value")
+        self.crop_reset.on_click(self._crop_reset)
+        self.crop_refresh.on_click(lambda _: self._picker_refresh())
+        self.tabs.observe(self._on_tab, "selected_index")
         self.ex_btn.on_click(self._export)
 
     # ------------------------------------------------------------------------ state
@@ -321,7 +344,66 @@ class VideoViewer:
             scalebar=ScaleBarStyle(self.sb_on.value, self.sb_len.value or None, self.sb_um.value or None, self.sb_thick.value,
                                    self.sb_pos.value, self.sb_color.value, self.sb_label.value, self.sb_size.value),
             legend=LegendStyle(self.lg_on.value, self.lg_pos.value),
-            fps=self.fps.value, crf=self.crf.value, scale=self.scale.value)
+            crop=self.crop() or None, fps=self.fps.value, crf=self.crf.value, scale=self.scale.value)
+
+    # -------------------------------------------------------------------------- crop
+    def crop(self) -> tuple | None:
+        c = (self.crop_l.value, self.crop_r.value, self.crop_t.value, self.crop_b.value)
+        return c if any(c) else None
+
+    def _set_crop(self, margins):
+        self._loading = True
+        try:
+            self.crop_l.value, self.crop_r.value, self.crop_t.value, self.crop_b.value = [int(m) for m in margins]
+        finally:
+            self._loading = False
+
+    def _on_rect(self, x0, x1, y0, y1):
+        """Rectangle dragged with the mouse -> the four fields -> preview."""
+        if self.picker._shape is None:
+            return
+        self._set_crop(rect_to_margins((x0, x1, y0, y1), self.picker._shape))
+        self._refresh()
+
+    def _on_crop_fields(self, _=None):
+        if self._loading:
+            return
+        if self.picker._shape is not None:
+            self.picker.set_rectangle(*margins_to_rect((self.crop_l.value, self.crop_r.value, self.crop_t.value,
+                                                        self.crop_b.value), self.picker._shape))
+        self._refresh()
+
+    def _crop_reset(self, _=None):
+        self._set_crop((0, 0, 0, 0))
+        if self.picker._shape is not None:
+            self.picker.hide_rectangle()
+        self._refresh()
+
+    def _on_tab(self, change=None):
+        if self.tabs.selected_index == 4:
+            self._picker_refresh()
+
+    def _picker_refresh(self):
+        """Show the uncropped composite (no text, no masks) so the crop rectangle can be drawn on it."""
+        try:
+            spec = self.spec().validate()
+            spec = VideoSpec(**{**spec.__dict__, "crop": None, "scale": 1.0, "masks": [],
+                                "timestamp": TimestampStyle(enabled=False), "scalebar": ScaleBarStyle(enabled=False),
+                                "legend": LegendStyle(False)})
+            frames = list_frames(self.index, spec)
+            if not frames:
+                return
+            tp = min(frames, key=lambda f: abs(f["tp_idx"] - self.pv_tp.value))["tp_idx"]
+            arr = render_preview(self.index, spec, tp, self._ranges(spec, frames), frames)
+        except Exception as e:
+            self.crop_info.value = f"<span style='color:#b00'>{e}</span>"
+            return
+        self.picker.set_image(arr)
+        m = self.crop()
+        if m:
+            self.picker.set_rectangle(*margins_to_rect(m, arr.shape))
+        else:
+            self.picker.hide_rectangle()
 
     # ----------------------------------------------------------------------- preview
     def _ranges(self, spec, frames):
@@ -355,6 +437,8 @@ class VideoViewer:
             n = len(list_frames(self.index, spec))
             self.status.value = (f"<span style='color:#555'>{n} frames x {arr.shape[1]}x{arr.shape[0]} px, "
                                  f"{n / spec.fps:.1f} s at {spec.fps} FPS</span>")
+            self.crop_info.value = (f"<span style='color:#555'>cropped output: {arr.shape[1]}x{arr.shape[0]} px</span>"
+                                    if spec.crop else "<span style='color:#555'>no crop</span>")
             img = Image.fromarray(arr)
             w = self.pv_width.value
             if img.width > w:
