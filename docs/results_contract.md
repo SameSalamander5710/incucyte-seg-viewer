@@ -57,3 +57,19 @@ metric column (e.g. `n_objects`). Other tools can therefore feed it by writing t
 
 `<well>_pos<n>.mp4` files and `params.json` (`kind: "video"`, the full `spec` = channels, colours, ranges, masks, time stamp and
 scale-bar settings, per-video info incl. the pixel size used; `sources` = the segmentation runs used for masks).
+
+## Stabilization run: `Analysis/stabilization/<name>/`
+
+Per-frame x/y offsets and a common crop for each well/position, so other tools can use stabilized frames and coordinates
+(`incucyte.core.stabilization.StabilizationSet` reads and applies them).
+
+| File | Content |
+|---|---|
+| `params.json` | header (`kind: "stabilization"`), `vessel_key`, the convention below, and how the numbers were made (method, settings) |
+| `offsets.csv` | one row per frame: `vessel_key, well, position, tp_idx, dx, dy, source, quality, ok`; `source` = `auto` / `manual` / `aligner` / `interp` |
+| `units.csv` | one row per well/position: `height, width` (raw image), `crop_left, crop_right, crop_top, crop_bottom`, `out_height, out_width`, `method`, `channel` (image used for the estimate) |
+
+Convention: `(dx, dy)` is the shift to **apply** to the frame to line it up with the reference: `aligned[y, x] = frame[y - dy, x - dx]`
+(`dx > 0` moves the content right, `dy > 0` down). The crop is cut from the aligned frame (same size as the raw frame). A point at
+`(x, y)` in a raw frame is at `(x + dx - crop_left, y + dy - crop_top)` in the stabilized view. Integer offsets are applied by slicing (pixel values unchanged);
+fractional ones by bilinear interpolation. The same offsets apply to every channel of the same well/position/time point.
