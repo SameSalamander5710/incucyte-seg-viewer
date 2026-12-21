@@ -12,8 +12,8 @@ def load(p):
 def test_notebooks_have_bootstrap_and_are_listed():
     nbs = sorted(NB_DIR.glob("*.ipynb"))
     names = [p.stem for p in nbs]
-    assert names == ["00_home", "01_segmentation", "02_plot_results", "03_colocalization", "04_advanced_tracking",
-                     "05_video_export"]
+    assert names == ["00_home", "01_segmentation", "02_plot_results", "03_colocalization", "04_tracking",
+                     "05_video_export", "07_custom_analysis"]
     home = "".join("".join(c["source"]) for c in load(NB_DIR / "00_home.ipynb")["cells"] if c["cell_type"] == "markdown")
     for p in nbs:
         nb = load(p)

@@ -11,7 +11,7 @@ Exports/<run>/            segmentation runs (notebook 01)
 Analysis/<tool>/<name>/   outputs of downstream tools: plots, colocalization, tracking ...
 Videos/                   exported mp4 files
 notebooks/                00_home, 01_segmentation, 02_plot_results, 03_colocalization,
-                          04_advanced_tracking, 05_video_export   (thin: they only call incucyte.ui.*)
+                          04_tracking, 05_video_export, 07_custom_analysis   (thin: they only call incucyte.ui.*)
 incucyte/                 the Python package (below)
 docs/                     this file, results_contract.md, adding_a_tool.md, tracking_design.md
 tests/                    pytest; uses a synthetic archive, no real data needed

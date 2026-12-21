@@ -9,8 +9,9 @@ followed by separate tools that build on the exported results. Each tool is one 
 | `notebooks/01_segmentation.ipynb` | Interactive thresholding / segmentation, parallel export of objects + masks | available |
 | `notebooks/02_plot_results.ipynb` | Counts (and other metrics) vs time, wells / groups, error bars, legend | available |
 | `notebooks/03_colocalization.ipynb` | Overlap of objects between channels, counts vs time | available |
-| `notebooks/04_advanced_tracking.ipynb` | Tracking / advanced analysis (design open, see `docs/tracking_design.md`) | placeholder |
-| `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar | available |
+| `notebooks/04_tracking.ipynb` | Tracking individual cells (design open, see `docs/tracking_design.md`; needs stabilization first) | placeholder |
+| `notebooks/05_video_export.ipynb` | mp4 with phase + fluorescence overlays, masks, time stamp, scale bar, crop | available |
+| `notebooks/07_custom_analysis.ipynb` | Your own statistics / plots on any result folder, saved like the other results | starter |
 
 Tools never import each other; they exchange data through result folders (`Exports/`, `Analysis/`), so a new tool can be
 added without touching the old ones. See `docs/architecture.md` and `docs/adding_a_tool.md`.
@@ -133,7 +134,7 @@ the **raw** image), then `area_um2, equiv_diameter_um` if you enter um/pixel, th
 ## Layout
 
 ```
-notebooks/    00_home ... 05_video_export      thin notebooks (bootstrap cell + one launch call)
+notebooks/    00_home ... 07_custom_analysis   thin notebooks (bootstrap cell + one launch call)
 incucyte/
   core/          archive, metadata, paths, results   (L0: shared foundation)
   segmentation/  pipeline, batch, masks, preview     (L1)

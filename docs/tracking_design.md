@@ -1,6 +1,6 @@
 # Tracking / advanced analysis - design notes (not implemented yet)
 
-Notebook `04_advanced_tracking.ipynb` is a placeholder. The folder `incucyte/analysis/tracking/` is reserved. This page collects
+Notebook `04_tracking.ipynb` is a placeholder (frame stabilization comes first, in notebook 06). The folder `incucyte/analysis/tracking/` is reserved. This page collects
 what is planned and what has to be decided first.
 
 ## Where it plugs in
